@@ -152,7 +152,10 @@ tr:hover .del-btn{opacity:1;}.del-btn:hover{color:var(--red);background:#F9EAE4;
       Gráficos
     </button>
   </nav>
-  <div class="sidebar-footer">Sincronizado via Firebase</div>
+  <div class="sidebar-footer">
+  Sincronizado via Firebase<br>
+  <button onclick="const k=prompt('Nova chave API (sk-ant-...):');if(k&&k.startsWith('sk-ant-')){localStorage.setItem('fin_apikey',k.trim());showToast('Chave atualizada ✓');}" style="margin-top:8px;background:none;border:1px solid rgba(255,255,255,0.15);color:var(--ink3);border-radius:4px;padding:4px 10px;font-size:0.65rem;cursor:pointer;font-family:Syne,sans-serif;width:100%;">⚙ Configurar chave API</button>
+</div>
 </aside>
 
 <main class="main">
@@ -507,6 +510,7 @@ window.clearQ=key=>{queues[key]=[];renderQ(key);};
 
 window.processQ=async key=>{
   if(location.protocol==='file:'){alert('Aberto localmente — hospede no GitHub Pages para usar a IA.');return;}
+  if(!getApiKey()){checkApiKey();if(!getApiKey())return;}
   const q=queues[key],sys=key==='g'?SYS_G:SYS_R;
   const btnId=key+'-btn-process';
   document.getElementById(btnId).disabled=true;
@@ -521,7 +525,7 @@ window.processQ=async key=>{
       const content=isPDF
         ?[{type:'document',source:{type:'base64',media_type:'application/pdf',data:base64}},{type:'text',text:'Extraia os lançamentos.'}]
         :[{type:'image',source:{type:'base64',media_type:q[i].file.type,data:base64}},{type:'text',text:'Extraia os lançamentos.'}];
-      const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':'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','anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2000,system:sys,messages:[{role:'user',content}]})});
+      const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':getApiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2000,system:sys,messages:[{role:'user',content}]})});
       if(!resp.ok){
         const errBody=await resp.json().catch(()=>({}));
         throw new Error('HTTP '+resp.status+' — '+(errBody?.error?.message||'erro na API'));
@@ -587,6 +591,23 @@ window.importAll=async key=>{
 };
 
 function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+
+function getApiKey(){
+  return localStorage.getItem('fin_apikey')||'';
+}
+
+function checkApiKey(){
+  if(!getApiKey()){
+    const k=prompt('Cole sua chave da API Anthropic (sk-ant-...):\n\nEla será salva só no seu navegador e nunca enviada a ninguém.');
+    if(k&&k.startsWith('sk-ant-')){
+      localStorage.setItem('fin_apikey',k.trim());
+      showToast('Chave salva no navegador ✓');
+    } else if(k) {
+      alert('Chave inválida. Deve começar com sk-ant-');
+    }
+  }
+}
 
 document.getElementById('f-data').value=new Date().toISOString().slice(0,10);
 fillCatSelect();
