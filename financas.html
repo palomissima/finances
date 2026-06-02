@@ -343,10 +343,10 @@ const app=initializeApp({apiKey:"AIzaSyCuJY2F22GmC1VgQF5L9YoaCQf1v6M5Dbc",authDo
 const db=getFirestore(app);
 const col=collection(db,'transacoes');
 
-const CATS_G=['Moradia','Alimentação','Transporte','Saúde','Educação','Lazer','Vestuário','Serviços','Dívidas','Outros'];
-const CATS_R=['Salário','Freelance','Investimentos','Aluguel recebido','Outros'];
+const CATS_G=['Moradia','Condomínio','Supermercado','Delivery','Restaurantes','Transporte','Gasolina','Saúde','Farmácia','Beleza','Streaming','Assinaturas','Educação','Vestuário','Segurança','Lazer','Viagem','Dívidas','Investimentos','Outros'];
+const CATS_R=['Salário','Adiantamento','Férias','Freelance','Investimentos','Aluguel recebido','Reembolso','Outros'];
 const ALL_CATS=[...CATS_G,...CATS_R];
-const CAT_COLORS={'Moradia':'#1A3A5C','Alimentação':'#2D5A3D','Transporte':'#7A4A00','Saúde':'#6B1A3A','Educação':'#3A1A6B','Lazer':'#0D4A3A','Vestuário':'#8B3610','Serviços':'#3B5A10','Dívidas':'#8B1A1A','Outros':'#6B6560'};
+const CAT_COLORS={'Moradia':'#1A3A5C','Condomínio':'#1A3A5C','Supermercado':'#2D5A3D','Delivery':'#E07B00','Restaurantes':'#C4501A','Transporte':'#7A4A00','Gasolina':'#5A3800','Saúde':'#6B1A3A','Farmácia':'#8B2A4A','Beleza':'#7A1A5C','Streaming':'#3A1A6B','Assinaturas':'#4A2A7B','Educação':'#1A4A6B','Vestuário':'#8B3610','Segurança':'#3B5A10','Lazer':'#0D4A3A','Viagem':'#0D3A4A','Dívidas':'#8B1A1A','Investimentos':'#1A5A3A','Outros':'#6B6560'};
 const MP=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 
 let txs=[],txType='gasto';
