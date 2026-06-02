@@ -160,7 +160,9 @@ tr:hover .del-btn{opacity:1;}.del-btn:hover{color:var(--red);background:#F9EAE4;
     <div class="topbar-title" id="page-title">Dashboard</div>
     <div class="topbar-right">
       <select id="month-global" onchange="render()" style="font-family:'Syne',sans-serif;font-size:.75rem;padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--ink);"></select>
-      <button class="btn btn-ghost" onclick="exportCSV()">↓ CSV</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('csv-import-input').click()">↑ Importar CSV</button>
+      <input type="file" id="csv-import-input" accept=".csv" style="display:none" onchange="importCSV(event)">
+      <button class="btn btn-ghost" onclick="exportCSV()">↓ Exportar CSV</button>
     </div>
   </div>
 
@@ -448,6 +450,26 @@ function renderLine(){
   ctx.font='11px Syne,sans-serif';ctx.fillStyle='#A09890';ctx.textAlign='center';
   months.forEach((m,i)=>ctx.fillText(mlbl(m),10+i*xS,H-4));}
 
+window.importCSV=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const text=await file.text();
+  const lines=text.replace(/^\uFEFF/,'').trim().split('\n');
+  const sep=lines[0].includes(';')?';':',';
+  const rows=lines.slice(1).map(l=>l.split(sep));
+  let count=0;
+  for(const r of rows){
+    const[date,desc,cat,type,val]=r.map(s=>s.trim().replace(/^"|"$/g,''));
+    if(!date||!val)continue;
+    const v=parseFloat(val.replace(',','.'));
+    if(!v)continue;
+    await addDoc(col,{date,desc:desc||'',cat:cat||'Outros',type:type||'gasto',val:v,createdAt:serverTimestamp()});
+    count++;
+  }
+  e.target.value='';
+  showToast(`${count} lançamentos importados ✓`);
+  populateMonthSelect();render();
+};
+
 window.exportCSV=()=>{
   const month=curMonth(),all=txs.filter(t=>t.date?.startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date));
   const rows=[['Data','Descrição','Categoria','Tipo','Valor'],...all.map(t=>[t.date,t.desc,t.cat,t.type,t.val.toFixed(2)])];
@@ -499,8 +521,11 @@ window.processQ=async key=>{
       const content=isPDF
         ?[{type:'document',source:{type:'base64',media_type:'application/pdf',data:base64}},{type:'text',text:'Extraia os lançamentos.'}]
         :[{type:'image',source:{type:'base64',media_type:q[i].file.type,data:base64}},{type:'text',text:'Extraia os lançamentos.'}];
-      const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2000,system:sys,messages:[{role:'user',content}]})});
-      if(!resp.ok)throw new Error(`HTTP ${resp.status}`);
+      const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':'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','anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2000,system:sys,messages:[{role:'user',content}]})});
+      if(!resp.ok){
+        const errBody=await resp.json().catch(()=>({}));
+        throw new Error('HTTP '+resp.status+' — '+(errBody?.error?.message||'erro na API'));
+      }
       const data=await resp.json();
       if(data.error)throw new Error(data.error.message);
       const text=data.content.map(c=>c.text||'').join('').replace(/```json|```/g,'').trim();
@@ -508,13 +533,19 @@ window.processQ=async key=>{
       const items=(parsed.lancamentos||[]).map(t=>({...t,_source:q[i].name}));
       extracted[key].push(...items);
       q[i].status='done';
-    }catch(e){q[i].status='error';}
+    }catch(e){
+      q[i].status='error';
+      q[i].errorMsg=e.message;
+      console.error(q[i].name, e.message);
+    }
     renderQ(key);
-    pf.style.width=`${Math.round((i+1)/q.length*100)}%`;
+    pf.style.width=Math.round((i+1)/q.length*100)+'%';
   }
   document.getElementById(btnId).disabled=false;
+  const erros=queues[key].filter(x=>x.status==='error');
+  if(erros.length) showToast('Erro: '+(erros[0].errorMsg||'falha no processamento'));
   if(extracted[key].length)renderPreviewCard(key);
-  else showToast('Nenhum lançamento encontrado.');
+  else if(!erros.length) showToast('Nenhum lançamento encontrado.');
 };
 
 function renderPreviewCard(key){
